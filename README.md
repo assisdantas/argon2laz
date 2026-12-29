@@ -1,6 +1,6 @@
 # Argon2Laz
 
-Argon2 para Lazarus e Free Pascal no Windows: hash e verificação de senhas com a implementação oficial em C ([P-H-C/phc-winner-argon2](https://github.com/P-H-C/phc-winner-argon2)), DLLs prontas de 32 e 64 bits e uma API Pascal simples.
+Argon2 para Lazarus e Free Pascal no Windows, Linux e macOS: hash e verificação de senhas com a implementação oficial em C ([P-H-C/phc-winner-argon2](https://github.com/P-H-C/phc-winner-argon2)) e uma API Pascal simples. No Windows, as DLLs já vêm prontas; no Linux e no macOS, usa a biblioteca do sistema.
 
 ```pascal
 uses argon2helper;
@@ -30,12 +30,17 @@ Use `argon2binding` ou `argon2bindingex`, não as duas juntas: ambas declaram `T
 | Windows x86, FPC 3.2.2 | Testado (Windows 11) |
 | Windows x64, FPC 3.2.2 | Testado (Windows 11) |
 | Pacote no Lazarus 4.8 (32 bits) e 5.0RC1 (64 bits) | Compilação testada com `lazbuild` |
-| Linux e macOS | **Não testado.** Há nomes de biblioteca previstos no código, sem binários |
+| Linux x86_64 e ARM64, FPC 3.2.2 | Testado no CI (Ubuntu 24.04) |
+| macOS Intel, FPC 3.2.2 | Testado no CI (macOS 15) |
+| macOS Apple Silicon, FPC 3.2.4 | Testado no CI (macOS 26) |
+| Linux de 32 bits | **Não testado** |
 | Delphi | **Não suportado.** As units usam `{$mode objfpc}` |
 
 A DLL de 32 bits exige um processador com SSE2.
 
 ## Instalação
+
+### Windows
 
 1. Abra `argon2laz.lpk` no Lazarus, clique em **Compilar** e adicione o pacote ao projeto. Se preferir, copie `argon2helper.pas` e `argon2bindingex.pas` para o seu projeto.
 2. Copie a DLL da arquitetura do programa para a **mesma pasta do executável**: `argon2_32.dll` ou `argon2_64.dll`. O pacote não faz essa cópia.
@@ -43,6 +48,27 @@ A DLL de 32 bits exige um processador com SSE2.
 Não dependa do `PATH` nem do diretório atual: se a DLL faltar ao lado do executável, o Windows procura nesses locais e pode carregar um arquivo malicioso. Em produção, instale em uma pasta sem permissão de escrita para usuários comuns.
 
 Se a DLL faltar ou for de outra arquitetura, o Windows encerra o programa antes do primeiro `begin`; `try/except` não captura essa falha.
+
+### Linux
+
+```bash
+sudo apt install fpc libargon2-dev      # para compilar (Debian/Ubuntu)
+```
+
+Nas máquinas que só executam o programa, basta o pacote `libargon2-1`.
+
+### macOS
+
+```bash
+brew install argon2
+fpc -Fu<pasta-do-argon2laz> -Fl"$(brew --prefix argon2)/lib" -XR"$(xcrun --show-sdk-path)" programa.pas
+```
+
+O programa compilado procura a biblioteca do Homebrew, que também precisa estar instalada na máquina do usuário.
+
+### Threads no Linux e no macOS
+
+Se o seu programa usa `TThread`, inclua `cthreads` como primeira unit do projeto, como em qualquer programa Free Pascal nesses sistemas.
 
 ## Uso
 
@@ -57,7 +83,7 @@ if not Argon2VerifyPassword(Senha, Hash) then
 
 `Argon2VerifyPassword` só retorna `False` quando a senha está errada. Hash corrompido, falta de memória e outras falhas geram `EArgon2Error`.
 
-O **salt** (16 bytes, do gerador criptográfico do Windows, `BCryptGenRandom`) é criado a cada hash e fica dentro da string retornada, no formato PHC. Você não precisa gerá-lo nem guardá-lo à parte. Reserve `VARCHAR(128)` para as configurações deste README.
+O **salt** (16 bytes, do gerador criptográfico do sistema: `BCryptGenRandom` no Windows, `/dev/urandom` no Linux e no macOS) é criado a cada hash e fica dentro da string retornada, no formato PHC. Você não precisa gerá-lo nem guardá-lo à parte. Reserve `VARCHAR(128)` para as configurações deste README.
 
 ### Codificação da senha
 
@@ -119,6 +145,7 @@ Veja `examples/ex5_contexto.lpr` para usar uma chave secreta (*pepper*).
 - **Memória sensível:** a libargon2 limpa sua memória de trabalho e o helper limpa as cópias UTF-8 que cria. A string da senha do seu programa não é apagada, e não há garantia sobre registradores, swap ou dumps.
 - **32 bits:** o limite teórico é 2 GiB; na prática, a memória contígua disponível é menor.
 - **Falha ao criar threads:** a libargon2 oficial não libera a memória do cálculo nesse caso raro. Os limites do helper reduzem o risco.
+- **Linux e macOS:** a versão da libargon2 e suas correções dependem do sistema, não deste projeto.
 - **DLLs sem assinatura digital.** Confira os arquivos pelo `SHA256SUMS`.
 - A libargon2 não tem função para consultar a própria versão; ela está nas propriedades do arquivo da DLL.
 
@@ -128,7 +155,7 @@ Veja `examples/ex5_contexto.lpr` para usar uma chave secreta (*pepper*).
 .\scripts\test.ps1 -Bits 64 -Fpc C:\lazarus\fpc\3.2.2\bin\x86_64-win64\fpc.exe
 ```
 
-O script (PowerShell 7) compila e executa as suítes e os exemplos. Com `-OpenSsl openssl` (3.2 ou superior), também confere os hashes com o OpenSSL. As suítes incluem os vetores da RFC 9106 e os do projeto oficial, exceto os de 1 GiB.
+O script (PowerShell 7) compila e executa as suítes e os exemplos. Com `-OpenSsl openssl` (3.2 ou superior), também confere os hashes com o OpenSSL. No Linux e no macOS, use `bash scripts/test.sh`. As suítes incluem os vetores da RFC 9106 e os do projeto oficial, exceto os de 1 GiB.
 
 ## DLLs: origem e compilação
 
