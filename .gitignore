@@ -1,0 +1,35 @@
+# Free Pascal / Lazarus: artefatos de compilação
+*.o
+*.or
+*.ppu
+*.a
+*.compiled
+*.rst
+*.rsj
+link*.res
+ppas.bat
+ppas.sh
+lib/
+/build/
+
+# Gerado pelo Lazarus a partir do argon2laz.lpk
+/argon2laz.pas
+
+# Executáveis de testes e exemplos (as DLLs distribuídas são versionadas)
+*.exe
+*.dbg
+
+# Dumps do heaptrc
+*.trc
+
+# Lazarus IDE: sessão e backups
+*.lps
+backup/
+*.bak
+*~
+*.~*
+
+# Sistema
+Thumbs.db
+desktop.ini
+.DS_Store
