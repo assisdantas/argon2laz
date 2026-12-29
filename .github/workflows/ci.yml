@@ -2,6 +2,7 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -59,3 +60,31 @@ jobs:
         run: |
           $alvo = if (${{ matrix.bits }} -eq 32) { '-Pi386', '-Twin32' } else { '-Px86_64', '-Twin64' }
           .\scripts\test.ps1 -Bits ${{ matrix.bits }} -Fpc C:\FPC\3.2.2\bin\i386-win32\fpc.exe -FpcArgs $alvo
+
+  unix:
+    name: ${{ matrix.nome }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nome: Linux x86_64, runner: ubuntu-24.04 }
+          - { nome: Linux ARM64, runner: ubuntu-24.04-arm }
+          - { nome: macOS Apple Silicon, runner: macos-15 }
+          - { nome: macOS Intel, runner: macos-15-intel }
+    steps:
+      - uses: actions/checkout@v7
+      - name: Instalar Free Pascal e libargon2 (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends fpc libargon2-dev
+      - name: Instalar Free Pascal e libargon2 (macOS)
+        if: runner.os == 'macOS'
+        run: brew install fpc argon2 openssl@3
+      - name: Compilar e testar
+        run: bash scripts/test.sh
+      - name: Conferir com o OpenSSL
+        if: runner.os == 'macOS'
+        shell: pwsh
+        run: ./tests/interop.ps1 -Exe build/test-unix/ex1_hash -OpenSsl "$(brew --prefix openssl@3)/bin/openssl"
