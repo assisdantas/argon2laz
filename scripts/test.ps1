@@ -66,3 +66,5 @@ if ($OpenSsl) {
 
 if ($falhas) { throw "Falhas: $($falhas -join ', ')" }
 "Todos os passos passaram em $Bits bits"
+# Os testes de carga da DLL deixam $LASTEXITCODE diferente de zero
+exit 0
