@@ -2,12 +2,14 @@ program argon2tests;
 
 { Testes automatizados das DLLs e dos dois bindings.
   Uso: argon2tests            (código de saída 0 = tudo passou)
-  Compile para 32 e 64 bits; a DLL correspondente deve estar ao lado do .exe. }
+  No Windows, a DLL da arquitetura deve estar ao lado do .exe. }
 
 {$mode objfpc}{$H+}
 
 uses
-  Windows, Classes, SysUtils, argon2binding, argon2bindingex;
+  {$IFDEF UNIX}cthreads,{$ENDIF}
+  {$IFDEF WINDOWS}Windows,{$ENDIF}
+  Classes, SysUtils, argon2binding, argon2bindingex;
 
 type
   TBytes32 = array[0..31] of Byte;
@@ -37,7 +39,9 @@ const
 var
   Total, Falhas: Integer;
   Alocacoes, Liberacoes: Integer;
+  {$IFDEF WINDOWS}
   CpConsole: UINT;
+  {$ENDIF}
 
 procedure Checar(const nome: string; ok: Boolean; const detalhe: string = '');
 begin
@@ -360,8 +364,10 @@ end;
 
 begin
   // Fonte em UTF-8: ajusta o console para exibir os acentos
+  {$IFDEF WINDOWS}
   CpConsole := GetConsoleOutputCP;
   SetConsoleOutputCP(CP_UTF8);
+  {$ENDIF}
   SetMultiByteConversionCodePage(CP_UTF8);
   SetTextCodePage(Output, CP_UTF8);
 
@@ -375,8 +381,10 @@ begin
   TestarConcorrencia;
   WriteLn(Total - Falhas, '/', Total, ' testes passaram');
   Flush(Output);
+  {$IFDEF WINDOWS}
   if CpConsole <> 0 then
     SetConsoleOutputCP(CpConsole);
+  {$ENDIF}
   if Falhas > 0 then
     Halt(1);
 end.
