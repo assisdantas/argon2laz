@@ -12,9 +12,9 @@
         <UnitOutputDirectory Value="lib\$(TargetCPU)-$(TargetOS)"/>
       </SearchPaths>
     </CompilerOptions>
-    <Description Value="Argon2 para Free Pascal/Lazarus. Requer argon2_32.dll ou argon2_64.dll ao lado do executável."/>
+    <Description Value="Argon2 para Free Pascal/Lazarus. No Windows, requer argon2_32.dll ou argon2_64.dll ao lado do executável; no Linux e no macOS, a libargon2 do sistema."/>
     <License Value="MIT (units Pascal). As DLLs seguem as licenças da pasta licenses."/>
-    <Version Major="1"/>
+    <Version Major="1" Minor="1"/>
     <Files Count="3">
       <Item1>
         <Filename Value="argon2binding.pas"/>
