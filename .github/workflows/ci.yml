@@ -70,8 +70,7 @@ jobs:
         include:
           - { nome: Linux x86_64, runner: ubuntu-24.04 }
           - { nome: Linux ARM64, runner: ubuntu-24.04-arm }
-          - { nome: macOS Apple Silicon, runner: macos-15 }
-          - { nome: macOS Intel, runner: macos-15-intel }
+          - { nome: macOS Apple Silicon, runner: macos-latest }
     steps:
       - uses: actions/checkout@v7
       - name: Instalar Free Pascal e libargon2 (Linux)
