@@ -1,6 +1,6 @@
 # Histórico de versões
 
-## Não lançado (sugestão: 1.0.0)
+## 1.0.0 - 2026-12-29
 
 ### Adicionado
 - `argon2helper.pas`: hash e verificação de alto nível, salt aleatório, perfis, limites na verificação e `Argon2NeedsRehash`.
