@@ -71,6 +71,7 @@ jobs:
           - { nome: Linux x86_64, runner: ubuntu-24.04 }
           - { nome: Linux ARM64, runner: ubuntu-24.04-arm }
           - { nome: macOS Apple Silicon, runner: macos-latest }
+          - { nome: macOS Intel, runner: macos-15-intel }
     steps:
       - uses: actions/checkout@v7
       - name: Instalar Free Pascal e libargon2 (Linux)
@@ -80,7 +81,16 @@ jobs:
           sudo apt-get install -yq --no-install-recommends fpc libargon2-dev
       - name: Instalar Free Pascal e libargon2 (macOS)
         if: runner.os == 'macOS'
-        run: brew install fpc argon2 openssl@3
+        run: |
+          brew install argon2 openssl@3
+          if [ "$(uname -m)" = arm64 ]; then
+            brew install fpc
+          else
+            # O Homebrew não tem o FPC pronto para Intel e levaria 20 minutos
+            curl -fsSL --retry 3 -o fpc.dmg 'https://sourceforge.net/projects/freepascal/files/Mac%20OS%20X/3.2.2/fpc-3.2.2.intelarm64-macosx.dmg/download'
+            hdiutil attach -quiet -mountpoint /tmp/fpc fpc.dmg
+            sudo installer -pkg /tmp/fpc/*.pkg -target /
+          fi
       - name: Compilar e testar
         run: bash scripts/test.sh
       - name: Conferir com o OpenSSL
