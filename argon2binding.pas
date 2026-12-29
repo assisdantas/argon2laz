@@ -1,16 +1,25 @@
 unit argon2binding;
 
 {$mode objfpc}{$H+}
+// Layout da ABI C, independente das opções de compilação do projeto
+{$PACKENUM 4}
+{$PACKRECORDS C}
 
 interface
 
 const
   {$IFDEF WINDOWS}
     {$IFDEF CPU64}
-	  ARGON2_LIB = 'argon2_64.dll';
+      ARGON2_LIB = 'argon2_64.dll';
     {$ELSE}
-	  ARGON2_LIB = 'argon2_32.dll';
+      ARGON2_LIB = 'argon2_32.dll';
     {$ENDIF}
+  {$ENDIF}
+  {$IFDEF LINUX}
+    ARGON2_LIB = 'libargon2.so.1';
+  {$ENDIF}
+  {$IFDEF DARWIN}
+    ARGON2_LIB = 'libargon2.dylib';
   {$ENDIF}
   ARGON2_OK  = 0;
   ARGON2_VERSION_13 = $13;
