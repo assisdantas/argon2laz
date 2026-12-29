@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dlls:
+    name: Compilar DLLs
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v7
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MSYS
+          install: git mingw-w64-i686-gcc mingw-w64-x86_64-gcc
+      # O compilador do MSYS2 é atualizado com frequência; por isso o SHA-256
+      # daqui pode diferir do publicado, e o job valida só o funcionamento
+      - shell: msys2 {0}
+        run: MSYS2_ROOT= bash scripts/build-dlls.sh build/dlls
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dlls
+          path: build/dlls
+
+  testes:
+    name: Testes ${{ matrix.bits }} bits, DLLs ${{ matrix.dlls }}
+    needs: dlls
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        bits: [32, 64]
+        dlls: [do repositório, recompiladas]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Conferir SHA-256 das DLLs do repositório
+        shell: bash
+        run: sha256sum -c SHA256SUMS
+      - if: matrix.dlls == 'recompiladas'
+        uses: actions/download-artifact@v7
+        with:
+          name: dlls
+          path: build/dlls
+      - if: matrix.dlls == 'recompiladas'
+        shell: pwsh
+        run: Copy-Item build\dlls\*.dll . -Force
+      - name: Instalar Free Pascal 3.2.2 (32 e 64 bits)
+        shell: pwsh
+        run: |
+          curl.exe -fsSL --retry 3 -o fpc.exe https://sourceforge.net/projects/freepascal/files/Win32/3.2.2/fpc-3.2.2.win32.and.win64.exe/download
+          Start-Process .\fpc.exe -Wait -ArgumentList '/VERYSILENT', '/SP-', '/SUPPRESSMSGBOXES', '/DIR=C:\FPC\3.2.2'
+      - name: Compilar e testar
+        shell: pwsh
+        run: |
+          $alvo = if (${{ matrix.bits }} -eq 32) { '-Pi386', '-Twin32' } else { '-Px86_64', '-Twin64' }
+          .\scripts\test.ps1 -Bits ${{ matrix.bits }} -Fpc C:\FPC\3.2.2\bin\i386-win32\fpc.exe -FpcArgs $alvo

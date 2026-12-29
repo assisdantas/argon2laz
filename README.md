@@ -1,129 +1,152 @@
-# Argon2 para Lazarus / Free Pascal (Windows)
+# Argon2Laz
 
-Bindings em Object Pascal para a biblioteca [Argon2](https://www.argon2.com/), o algoritmo vencedor da [Password Hashing Competition](https://www.password-hashing.net/) e referência atual para hashing seguro de senhas.
+Argon2 para Lazarus e Free Pascal no Windows: hash e verificação de senhas com a implementação oficial em C ([P-H-C/phc-winner-argon2](https://github.com/P-H-C/phc-winner-argon2)), DLLs prontas de 32 e 64 bits e uma API Pascal simples.
 
-O projeto Argon2 oficial ([P-H-C/phc-winner-argon2](https://github.com/P-H-C/phc-winner-argon2)) não distribui DLLs pré-compiladas nem bindings para Lazarus/Free Pascal. Este repositório resolve os dois problemas:
+```pascal
+uses argon2helper;
 
-- **DLLs compiladas para Windows** (32 e 64 bits), prontas para uso — sem precisar instalar MSYS2/MinGW ou compilar a lib C você mesmo.
-- **Units Pascal** com as declarações `external` e helpers de alto nível, para chamar o Argon2 diretamente do Lazarus/FPC.
+Hash := Argon2HashPassword(Senha);          // grave esta string no banco
+if Argon2VerifyPassword(Senha, Hash) then   // no login
+  ...
+```
 
-## Por que este projeto existe
+## Recursos
 
-Ao pesquisar uma forma de usar Argon2 em uma aplicação Delphi/Lazarus, não encontrei nenhum binding pronto e mantido para Windows. A biblioteca oficial é em C, então o caminho foi:
-
-1. Compilar a `libargon2` como DLL para Windows (x86 e x64), a partir do código-fonte oficial.
-2. Escrever as declarações `cdecl; external` em Pascal para expor as funções da DLL.
-3. Organizar tudo em units reutilizáveis, prontas para dropar em qualquer projeto Lazarus.
-
-## Conteúdo do repositório
-
-| Arquivo | Descrição |
+| Arquivo | Para quê |
 |---|---|
-| `argon2_32.dll` | Build da libargon2 para Windows 32 bits |
-| `argon2_64.dll` | Build da libargon2 para Windows 64 bits |
-| `argon2binding.pas` | Binding mínimo — funções essenciais (`argon2_hash`, `argon2_verify`, `argon2id_hash_encoded`, `argon2id_verify`, `argon2_encodedlen`, `argon2_error_message`) |
-| `argon2bindingex.pas` | Binding estendido — expõe toda a API pública da libargon2: variantes `argon2i`/`argon2d`/`argon2id` (hash encoded, hash raw e verify), funções de contexto de baixo nível (`argon2*_ctx`), códigos de erro completos e utilitários |
+| `argon2helper.pas` | **Recomendado.** Hash, verificação, salt aleatório, perfis, limites e rehash |
+| `argon2bindingex.pas` | API pública completa da libargon2 (22 funções), incluindo contexto e chave secreta |
+| `argon2binding.pas` | Binding mínimo e independente para Argon2id |
+| `argon2_32.dll`, `argon2_64.dll` | libargon2 para Windows de 32 e 64 bits |
+| `argon2laz.lpk` | Pacote Lazarus com as três units |
+| `examples/` | Exemplos compiláveis |
 
-## Requisitos
+Use `argon2binding` ou `argon2bindingex`, não as duas juntas: ambas declaram `TArgon2Type`.
 
-- Lazarus / Free Pascal Compiler (modo `objfpc`)
-- Windows (as DLLs incluídas são para Windows; em Linux/macOS seria necessário compilar `libargon2.so`/`.dylib` — o binding estendido já prevê essas plataformas via `{$IFDEF LINUX}` / `{$IFDEF DARWIN}`, mas as bibliotecas não estão incluídas neste repositório)
-- As DLLs devem estar no mesmo diretório do executável (ou em um diretório presente no `PATH`)
+## Plataformas
+
+| Plataforma | Situação |
+|---|---|
+| Windows x86, FPC 3.2.2 | Testado (Windows 11) |
+| Windows x64, FPC 3.2.2 | Testado (Windows 11) |
+| Pacote no Lazarus 4.8 (32 bits) e 5.0RC1 (64 bits) | Compilação testada com `lazbuild` |
+| Linux e macOS | **Não testado.** Há nomes de biblioteca previstos no código, sem binários |
+| Delphi | **Não suportado.** As units usam `{$mode objfpc}` |
+
+A DLL de 32 bits exige um processador com SSE2.
 
 ## Instalação
 
-1. Copie `argon2_32.dll` e `argon2_64.dll` para a pasta do seu executável.
-2. Adicione `argon2binding.pas` ou `argon2bindingex.pas` ao seu projeto (`uses`).
-3. Compile — a unit já seleciona automaticamente a DLL de 32 ou 64 bits via `{$IFDEF CPU64}`.
+1. Abra `argon2laz.lpk` no Lazarus, clique em **Compilar** e adicione o pacote ao projeto. Se preferir, copie `argon2helper.pas` e `argon2bindingex.pas` para o seu projeto.
+2. Copie a DLL da arquitetura do programa para a **mesma pasta do executável**: `argon2_32.dll` ou `argon2_64.dll`. O pacote não faz essa cópia.
 
-## Uso básico
+Não dependa do `PATH` nem do diretório atual: se a DLL faltar ao lado do executável, o Windows procura nesses locais e pode carregar um arquivo malicioso. Em produção, instale em uma pasta sem permissão de escrita para usuários comuns.
 
-Exemplo usando a API de alto nível `argon2id_hash_encoded` / `argon2id_verify` (recomendada pela especificação oficial para a maioria dos casos):
+Se a DLL faltar ou for de outra arquitetura, o Windows encerra o programa antes do primeiro `begin`; `try/except` não captura essa falha.
+
+## Uso
+
+### Hash e verificação
 
 ```pascal
-program TesteArgon2;
+Hash := Argon2HashPassword(Senha);
 
-{$mode objfpc}{$H+}
-
-uses
-  argon2binding;
-
-const
-  T_COST      = 2;      // iterações
-  M_COST      = 65536;  // memória em KB (64 MB)
-  PARALLELISM = 1;      // threads/lanes
-  HASH_LEN    = 32;     // tamanho do hash em bytes
-
-var
-  senha: AnsiString;
-  salt: array[0..15] of Byte;
-  encoded: array[0..127] of AnsiChar;
-  encodedLen: NativeUInt;
-  resultado: Integer;
-begin
-  senha := 'MinhaSenhaSuperSecreta';
-
-  // Em produção, gere o salt com um RNG criptograficamente seguro
-  FillChar(salt, SizeOf(salt), $42);
-
-  encodedLen := argon2_encodedlen(T_COST, M_COST, PARALLELISM,
-    SizeOf(salt), HASH_LEN, Argon2_id);
-
-  resultado := argon2id_hash_encoded(
-    T_COST, M_COST, PARALLELISM,
-    PAnsiChar(senha), Length(senha),
-    @salt, SizeOf(salt),
-    HASH_LEN,
-    @encoded[0], encodedLen
-  );
-
-  if resultado = ARGON2_OK then
-  begin
-    WriteLn('Hash: ', PAnsiChar(@encoded[0]));
-
-    // Verificação
-    resultado := argon2id_verify(@encoded[0], PAnsiChar(senha), Length(senha));
-    if resultado = ARGON2_OK then
-      WriteLn('Senha válida!')
-    else
-      WriteLn('Senha inválida.');
-  end
-  else
-    WriteLn('Erro ao gerar hash: ', argon2_error_message(resultado));
-end.
+if not Argon2VerifyPassword(Senha, Hash) then
+  Negar;
 ```
 
-## Qual binding usar?
+`Argon2VerifyPassword` só retorna `False` quando a senha está errada. Hash corrompido, falta de memória e outras falhas geram `EArgon2Error`.
 
-- **`argon2binding.pas`** — se você só precisa de `argon2id` (hash + verify), é o suficiente e mais enxuto.
-- **`argon2bindingex.pas`** — se precisa escolher entre `argon2i`, `argon2d` e `argon2id`, usar a API `raw` (bytes puros, sem string codificada), montar contexto customizado (`TArgon2Context`, callbacks de alocação de memória) ou tratar todos os códigos de erro individualmente.
+O **salt** (16 bytes, do gerador criptográfico do Windows, `BCryptGenRandom`) é criado a cada hash e fica dentro da string retornada, no formato PHC. Você não precisa gerá-lo nem guardá-lo à parte. Reserve `VARCHAR(128)` para as configurações deste README.
 
-## Sobre os parâmetros de custo
+### Codificação da senha
 
-- `t_cost` — número de iterações. Quanto maior, mais lento e mais seguro.
-- `m_cost` — memória usada, em KB. É o principal fator de resistência a ataques com GPU/ASIC.
-- `parallelism` — número de lanes/threads.
+- `UnicodeString` é convertida para UTF-8.
+- `AnsiString`/`string` é usada byte a byte. No Lazarus ela já costuma ser UTF-8; em programas de console pode estar em outra página de código. Use sempre a mesma codificação ao gerar e ao verificar.
 
-Não há um valor único recomendado para todos os casos — ajuste conforme o hardware do servidor e o tempo de resposta aceitável. A [documentação oficial do Argon2](https://github.com/P-H-C/phc-winner-argon2#command-line-utility) traz orientações de calibração.
+### Parâmetros
 
-## Compilando as DLLs você mesmo
+```pascal
+Opcoes := Argon2ProfileOptions(apServer);
+Opcoes.TimeCost := 2;
+Hash := Argon2HashPassword(Senha, Opcoes);
+```
 
-As DLLs deste repositório foram compiladas a partir do código-fonte oficial ([P-H-C/phc-winner-argon2](https://github.com/P-H-C/phc-winner-argon2)) usando MinGW-w64. Caso prefira compilar a sua própria versão:
+| Perfil | Memória | Iterações | Lanes | Origem |
+|---|---|---|---|---|
+| `apDevelopment` | 19 MiB | 2 | 1 | Mínimo da [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) |
+| `apServer` | 46 MiB | 1 | 1 | OWASP |
+| `apDesktop` (padrão) | 64 MiB | 3 | 4 | 2ª opção da [RFC 9106](https://www.rfc-editor.org/rfc/rfc9106.html) |
+| `apHighSecurity` | 2 GiB | 1 | 4 | 1ª opção da RFC 9106; só 64 bits |
+
+Os números vêm dessas referências; a associação a cada perfil é uma sugestão deste projeto. Calibre no seu ambiente com `examples/ex3_calibracao.lpr` e considere que a memória total é o custo multiplicado pelos hashes simultâneos.
+
+### Atualizar hashes antigos
+
+```pascal
+if Argon2VerifyPassword(Senha, Hash) and Argon2NeedsRehash(Hash, Opcoes) then
+  Hash := Argon2HashPassword(Senha, Opcoes); // e grave o novo valor
+```
+
+`Argon2NeedsRehash` retorna `True` para qualquer diferença de variante, versão, custos ou tamanho do hash, e para salt menor. Custos **maiores** que os atuais também contam, pois memória e iterações se compensam.
+
+### Erros e limites
+
+```pascal
+case Argon2TryVerify(Senha, Hash, Argon2DefaultLimits, Codigo) of
+  vrOk:            Entrar;
+  vrMismatch:      Negar;
+  vrInvalidHash,
+  vrLimitExceeded,
+  vrError:         RegistrarFalha(Codigo);
+end;
+```
+
+Os custos usados na verificação vêm do próprio hash, então um hash adulterado poderia travar o servidor. Por padrão, o helper recusa hashes acima de 256 MiB, 16 iterações ou 16 lanes, e com menos de 16 bytes. Se suas opções passam disso, use `Argon2LimitsFor(Opcoes)`.
+
+### API estendida
+
+`argon2bindingex` corresponde a `argon2.h`. Cuidados ao usá-la diretamente:
+
+- Só `ARGON2_VERIFY_MISMATCH` (-35) significa senha incorreta.
+- Em `argon2*_verify_ctx`, `out_` recebe o hash recalculado. Nunca passe o mesmo buffer como hash esperado: qualquer senha seria aceita.
+- As funções `*_verify` não limitam os custos lidos do hash.
+
+Veja `examples/ex5_contexto.lpr` para usar uma chave secreta (*pepper*).
+
+## Limitações conhecidas
+
+- **Memória sensível:** a libargon2 limpa sua memória de trabalho e o helper limpa as cópias UTF-8 que cria. A string da senha do seu programa não é apagada, e não há garantia sobre registradores, swap ou dumps.
+- **32 bits:** o limite teórico é 2 GiB; na prática, a memória contígua disponível é menor.
+- **Falha ao criar threads:** a libargon2 oficial não libera a memória do cálculo nesse caso raro. Os limites do helper reduzem o risco.
+- **DLLs sem assinatura digital.** Confira os arquivos pelo `SHA256SUMS`.
+- A libargon2 não tem função para consultar a própria versão; ela está nas propriedades do arquivo da DLL.
+
+## Testes
+
+```powershell
+.\scripts\test.ps1 -Bits 64 -Fpc C:\lazarus\fpc\3.2.2\bin\x86_64-win64\fpc.exe
+```
+
+O script (PowerShell 7) compila e executa as suítes e os exemplos. Com `-OpenSsl openssl` (3.2 ou superior), também confere os hashes com o OpenSSL. As suítes incluem os vetores da RFC 9106 e os do projeto oficial, exceto os de 1 GiB.
+
+## DLLs: origem e compilação
+
+As DLLs vêm do código oficial, sem alterações, no commit [`f57e61e`](https://github.com/P-H-C/phc-winner-argon2/commit/f57e61e19229e23c4445b85494dbf7c07de721cb) (27 commits após a tag `20190702`). Para recompilar com o MSYS2:
 
 ```bash
-git clone https://github.com/P-H-C/phc-winner-argon2.git
-cd phc-winner-argon2
-make
+bash scripts/build-dlls.sh
 ```
 
-Ajuste o `Makefile`/toolchain conforme necessário para gerar `.dll` em vez de `.so`, ou utilize um ambiente MSYS2/MinGW no Windows.
+Detalhes, versões do compilador e assinatura digital: [docs/BUILD.md](docs/BUILD.md). Resultado da auditoria: [docs/AUDITORIA.md](docs/AUDITORIA.md).
 
-## Licença
+## Licenças
 
-O código-fonte do Argon2 é distribuído sob dupla licença CC0 / Apache 2.0 pelos autores originais. Consulte a licença do projeto oficial em [P-H-C/phc-winner-argon2](https://github.com/P-H-C/phc-winner-argon2) para os termos que se aplicam à biblioteca C e às DLLs geradas a partir dela.
+- **Units, exemplos, testes e scripts deste repositório:** [MIT](LICENSE).
+- **DLLs:** libargon2 sob [CC0 1.0 ou Apache 2.0](licenses/argon2-LICENSE.txt), à sua escolha. Elas contêm partes dos runtimes [mingw-w64](licenses/mingw-w64-runtime.txt) e GCC ([exceção de runtime](licenses/gcc-runtime-exception.txt)).
 
-As units Pascal deste repositório (`argon2binding.pas`, `argon2bindingex.pas`) estão disponíveis livremente para uso, sob os termos que você definir ao publicar (sugestão: MIT).
+Ao distribuir seu programa com a DLL, inclua os textos da pasta `licenses/`.
 
-## Contribuindo
+## Histórico
 
-Sugestões, correções e melhorias são bem-vindas — especialmente builds para Linux/macOS, testes automatizados e exemplos adicionais de uso.
+Veja o [CHANGELOG](CHANGELOG.md).

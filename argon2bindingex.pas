@@ -1,6 +1,9 @@
 unit argon2bindingex;
 
 {$mode objfpc}{$H+}
+// Layout da ABI C, independente das opções de compilação do projeto
+{$PACKENUM 4}
+{$PACKRECORDS C}
 
 interface
 
@@ -13,11 +16,7 @@ const
   {$ENDIF}
 {$ENDIF}
 {$IFDEF LINUX}
-  {$IFDEF CPU64}
-    ARGON2_LIB = 'libargon2.so.1';
-  {$ELSE}
-    ARGON2_LIB = 'libargon2_32.so.1';
-  {$ENDIF}
+  ARGON2_LIB = 'libargon2.so.1';
 {$ENDIF}
 {$IFDEF DARWIN}
   ARGON2_LIB = 'libargon2.dylib';
@@ -28,6 +27,23 @@ const
   ARGON2_VERSION_10          = $10;
   ARGON2_VERSION_13          = $13;
   ARGON2_VERSION_NUMBER      = ARGON2_VERSION_13;
+
+  // Limites da biblioteca C
+  ARGON2_MIN_LANES           = 1;
+  ARGON2_MAX_LANES           = $FFFFFF;
+  ARGON2_MIN_THREADS         = 1;
+  ARGON2_MAX_THREADS         = $FFFFFF;
+  ARGON2_SYNC_POINTS         = 4;
+  ARGON2_MIN_OUTLEN          = 4;
+  ARGON2_MIN_MEMORY          = 2 * ARGON2_SYNC_POINTS; // em KiB, por lane
+  ARGON2_MAX_MEMORY          = {$IFDEF CPU64}$FFFFFFFF{$ELSE}$200000{$ENDIF}; // em KiB
+  ARGON2_MIN_TIME            = 1;
+  ARGON2_MIN_SALT_LENGTH     = 8;
+
+  // Flags de TArgon2Context: a biblioteca zera a senha/secret do chamador
+  ARGON2_DEFAULT_FLAGS       = 0;
+  ARGON2_FLAG_CLEAR_PASSWORD = 1;
+  ARGON2_FLAG_CLEAR_SECRET   = 2;
 
   // Códigos de erro
   ARGON2_OUTPUT_PTR_NULL     = -1;

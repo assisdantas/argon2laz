@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CONFIG>
+  <Package Version="5">
+    <PathDelim Value="\"/>
+    <Name Value="argon2laz"/>
+    <Type Value="RunTime"/>
+    <Author Value="assisdantas"/>
+    <CompilerOptions>
+      <Version Value="11"/>
+      <PathDelim Value="\"/>
+      <SearchPaths>
+        <UnitOutputDirectory Value="lib\$(TargetCPU)-$(TargetOS)"/>
+      </SearchPaths>
+    </CompilerOptions>
+    <Description Value="Argon2 para Free Pascal/Lazarus. Requer argon2_32.dll ou argon2_64.dll ao lado do executável."/>
+    <License Value="MIT (units Pascal). As DLLs seguem as licenças da pasta licenses."/>
+    <Version Major="1"/>
+    <Files Count="3">
+      <Item1>
+        <Filename Value="argon2binding.pas"/>
+        <UnitName Value="argon2binding"/>
+      </Item1>
+      <Item2>
+        <Filename Value="argon2bindingex.pas"/>
+        <UnitName Value="argon2bindingex"/>
+      </Item2>
+      <Item3>
+        <Filename Value="argon2helper.pas"/>
+        <UnitName Value="argon2helper"/>
+      </Item3>
+    </Files>
+    <RequiredPkgs Count="1">
+      <Item1>
+        <PackageName Value="FCL"/>
+      </Item1>
+    </RequiredPkgs>
+    <UsageOptions>
+      <UnitPath Value="$(PkgOutDir)"/>
+    </UsageOptions>
+    <PublishOptions>
+      <Version Value="2"/>
+    </PublishOptions>
+  </Package>
+</CONFIG>

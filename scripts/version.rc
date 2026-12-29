@@ -1,0 +1,34 @@
+#include <winver.h>
+
+#if BITS == 32
+#define NOME "argon2_32.dll"
+#else
+#define NOME "argon2_64.dll"
+#endif
+
+/* Tag oficial 20190702 + 27 commits (f57e61e) */
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 2019,7,2,27
+PRODUCTVERSION 2019,7,2,27
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_DLL
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "FileDescription", "Argon2 reference library (libargon2)"
+      VALUE "FileVersion", "20190702-27-gf57e61e"
+      VALUE "InternalName", NOME
+      VALUE "LegalCopyright", "Argon2 authors, CC0 1.0 or Apache 2.0"
+      VALUE "OriginalFilename", NOME
+      VALUE "ProductName", "argon2laz"
+      VALUE "ProductVersion", "20190702-27-gf57e61e"
+      VALUE "Comments", "Unofficial build of github.com/P-H-C/phc-winner-argon2"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0409, 1200
+  END
+END
