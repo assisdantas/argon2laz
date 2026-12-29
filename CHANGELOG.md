@@ -1,6 +1,6 @@
 # Histórico de versões
 
-## Não lançado (sugestão: 1.1.0)
+## 1.1.0 - 2026-12-29
 
 ### Adicionado
 - Suporte testado a Linux (x86_64 e ARM64) e macOS (Intel e Apple Silicon), com a libargon2 do sistema.
