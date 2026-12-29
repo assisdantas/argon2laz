@@ -4,6 +4,10 @@ unit argon2bindingex;
 // Layout da ABI C, independente das opções de compilação do projeto
 {$PACKENUM 4}
 {$PACKRECORDS C}
+{$IFDEF DARWIN}
+  // No macOS, `external` sozinho não informa a biblioteca ao linker
+  {$LINKLIB argon2}
+{$ENDIF}
 
 interface
 
