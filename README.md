@@ -42,8 +42,10 @@ A DLL de 32 bits exige um processador com SSE2.
 
 ### Windows
 
-1. Abra `argon2laz.lpk` no Lazarus, clique em **Compilar** e adicione o pacote ao projeto. Se preferir, copie `argon2helper.pas` e `argon2bindingex.pas` para o seu projeto.
+1. Com o seu projeto aberto no Lazarus, abra `argon2laz.lpk`, clique em **Compilar** e depois em **Usar > Adicionar ao projeto**. Se preferir, copie `argon2helper.pas` e `argon2bindingex.pas` para o seu projeto.
 2. Copie a DLL da arquitetura do programa para a **mesma pasta do executável**: `argon2_32.dll` ou `argon2_64.dll`. O pacote não faz essa cópia.
+
+O pacote não é instalado na IDE: ele não tem componentes visuais, e o Lazarus recusa a instalação com a mensagem "is only for runtime". Basta adicioná-lo ao projeto.
 
 Não dependa do `PATH` nem do diretório atual: se a DLL faltar ao lado do executável, o Windows procura nesses locais e pode carregar um arquivo malicioso. Em produção, instale em uma pasta sem permissão de escrita para usuários comuns.
 
